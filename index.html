@@ -55079,11 +55079,18 @@ function createYear365Engine(renderer, order) {
   const X_END   =  16.0;
   const X_SPAN  = X_END - X_START;
 
-  // Cyclic 365-day year rotation: always place the honoree's birthday at the far-right
-  // grand-finale zenith (day slot 348/365, x ≈ +14.5), so EVERY month (Jan..Dec) sweeps
-  // majestically across a full 12-month year (e.g. FEB..DEC..JAN for Jan birthdays)!
-  const HERO_CYCLE_POS = 348;
-  const cycleOffset = ((order.doy - HERO_CYCLE_POS) % 365 + 365) % 365;
+  const monthStartDoys = [];
+  let accDoy = 1;
+  for (let m = 0; m < 12; m++) {
+    monthStartDoys.push(accDoy);
+    accDoy += order.monthDays[m];
+  }
+
+  // Month-aligned cyclic 365-day year: for any birthday in month M (1..12), start cleanly on
+  // day 1 of month (M+1) at X_START (e.g. Jan birthday -> FEB..MAR..DEC..JAN, zero trailing FEB!),
+  // so month M ALWAYS crowns the final 12th month on the far right (cyclePos 335..365)!
+  const startMonthIdx = order.month % 12; // Jan(1) -> 1(FEB), May(5) -> 5(JUN), Dec(12) -> 0(JAN)
+  const cycleOffset = monthStartDoys[startMonthIdx] - 1;
   function doyToCyclePos(doy) {
     return (((doy - 1 - cycleOffset) % 365) + 365) % 365 + 1;
   }
@@ -55110,13 +55117,6 @@ function createYear365Engine(renderer, order) {
   }
   const zodiacSlotOfDay = new Int32Array(TOTAL_THREADS).fill(-1);
   zodiacDayIndices.forEach((dIdx, slot) => { zodiacSlotOfDay[dIdx] = slot; });
-
-  const monthStartDoys = [];
-  let accDoy = 1;
-  for (let m = 0; m < 12; m++) {
-    monthStartDoys.push(accDoy);
-    accDoy += order.monthDays[m];
-  }
 
   // Pick up to 14 iconic Chinese ancient & world luminaries evenly spanning Jan..Nov for luminous showcase ribbons!
   const HERO_CELEB_NAMES = new Set([
